@@ -1,0 +1,28 @@
+.scoreline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mantine-spacing-lg);
+  width: 100%;
+}
+
+.homeTeam,
+.awayTeam {
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.homeTeam {
+  text-align: right;
+}
+
+.awayTeam {
+  text-align: left;
+}
+
+.score {
+  font-size: var(--mantine-h1-font-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

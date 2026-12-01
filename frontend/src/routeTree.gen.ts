@@ -14,6 +14,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedCoenDillenIndexRouteImport } from './routes/_authenticated/coen-dillen-index'
 import { Route as AuthenticatedTeamStatisticsRouteImport } from './routes/_authenticated/team-statistics'
+import { Route as AuthenticatedMatchesIndexRouteImport } from './routes/_authenticated/matches/index'
+import { Route as AuthenticatedMatchesMatchIdRouteImport } from './routes/_authenticated/matches/$matchId'
 import { Route as AuthenticatedPlayersIndexRouteImport } from './routes/_authenticated/players/index'
 import { Route as AuthenticatedPlayersPlayerIdRouteImport } from './routes/_authenticated/players/$playerId'
 
@@ -43,6 +45,18 @@ const AuthenticatedTeamStatisticsRoute =
     path: '/team-statistics',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedMatchesIndexRoute =
+  AuthenticatedMatchesIndexRouteImport.update({
+    id: '/matches/',
+    path: '/matches/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedMatchesMatchIdRoute =
+  AuthenticatedMatchesMatchIdRouteImport.update({
+    id: '/matches/$matchId',
+    path: '/matches/$matchId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedPlayersIndexRoute =
   AuthenticatedPlayersIndexRouteImport.update({
     id: '/players/',
@@ -61,7 +75,9 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/coen-dillen-index': typeof AuthenticatedCoenDillenIndexRoute
   '/team-statistics': typeof AuthenticatedTeamStatisticsRoute
+  '/matches/$matchId': typeof AuthenticatedMatchesMatchIdRoute
   '/players/$playerId': typeof AuthenticatedPlayersPlayerIdRoute
+  '/matches/': typeof AuthenticatedMatchesIndexRoute
   '/players/': typeof AuthenticatedPlayersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -69,7 +85,9 @@ export interface FileRoutesByTo {
   '/coen-dillen-index': typeof AuthenticatedCoenDillenIndexRoute
   '/team-statistics': typeof AuthenticatedTeamStatisticsRoute
   '/': typeof AuthenticatedIndexRoute
+  '/matches/$matchId': typeof AuthenticatedMatchesMatchIdRoute
   '/players/$playerId': typeof AuthenticatedPlayersPlayerIdRoute
+  '/matches': typeof AuthenticatedMatchesIndexRoute
   '/players': typeof AuthenticatedPlayersIndexRoute
 }
 export interface FileRoutesById {
@@ -79,7 +97,9 @@ export interface FileRoutesById {
   '/_authenticated/coen-dillen-index': typeof AuthenticatedCoenDillenIndexRoute
   '/_authenticated/team-statistics': typeof AuthenticatedTeamStatisticsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/matches/$matchId': typeof AuthenticatedMatchesMatchIdRoute
   '/_authenticated/players/$playerId': typeof AuthenticatedPlayersPlayerIdRoute
+  '/_authenticated/matches/': typeof AuthenticatedMatchesIndexRoute
   '/_authenticated/players/': typeof AuthenticatedPlayersIndexRoute
 }
 export interface FileRouteTypes {
@@ -89,7 +109,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/coen-dillen-index'
     | '/team-statistics'
+    | '/matches/$matchId'
     | '/players/$playerId'
+    | '/matches/'
     | '/players/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -97,7 +119,9 @@ export interface FileRouteTypes {
     | '/coen-dillen-index'
     | '/team-statistics'
     | '/'
+    | '/matches/$matchId'
     | '/players/$playerId'
+    | '/matches'
     | '/players'
   id:
     | '__root__'
@@ -106,7 +130,9 @@ export interface FileRouteTypes {
     | '/_authenticated/coen-dillen-index'
     | '/_authenticated/team-statistics'
     | '/_authenticated/'
+    | '/_authenticated/matches/$matchId'
     | '/_authenticated/players/$playerId'
+    | '/_authenticated/matches/'
     | '/_authenticated/players/'
   fileRoutesById: FileRoutesById
 }
@@ -152,6 +178,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTeamStatisticsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/matches/': {
+      id: '/_authenticated/matches/'
+      path: '/matches'
+      fullPath: '/matches/'
+      preLoaderRoute: typeof AuthenticatedMatchesIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/matches/$matchId': {
+      id: '/_authenticated/matches/$matchId'
+      path: '/matches/$matchId'
+      fullPath: '/matches/$matchId'
+      preLoaderRoute: typeof AuthenticatedMatchesMatchIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/players/': {
       id: '/_authenticated/players/'
       path: '/players'
@@ -173,7 +213,9 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCoenDillenIndexRoute: typeof AuthenticatedCoenDillenIndexRoute
   AuthenticatedTeamStatisticsRoute: typeof AuthenticatedTeamStatisticsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedMatchesMatchIdRoute: typeof AuthenticatedMatchesMatchIdRoute
   AuthenticatedPlayersPlayerIdRoute: typeof AuthenticatedPlayersPlayerIdRoute
+  AuthenticatedMatchesIndexRoute: typeof AuthenticatedMatchesIndexRoute
   AuthenticatedPlayersIndexRoute: typeof AuthenticatedPlayersIndexRoute
 }
 
@@ -181,7 +223,9 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCoenDillenIndexRoute: AuthenticatedCoenDillenIndexRoute,
   AuthenticatedTeamStatisticsRoute: AuthenticatedTeamStatisticsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedMatchesMatchIdRoute: AuthenticatedMatchesMatchIdRoute,
   AuthenticatedPlayersPlayerIdRoute: AuthenticatedPlayersPlayerIdRoute,
+  AuthenticatedMatchesIndexRoute: AuthenticatedMatchesIndexRoute,
   AuthenticatedPlayersIndexRoute: AuthenticatedPlayersIndexRoute,
 }
 
