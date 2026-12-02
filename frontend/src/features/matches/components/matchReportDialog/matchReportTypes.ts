@@ -58,6 +58,8 @@ export type MatchReportFormState = {
   players: Player[]
   selectedPlayerIds: number[]
   onTogglePlayer: (playerId: number) => void
+  moppieAttendancePlayerIds: number[]
+  onToggleMoppieAttendance: (playerId: number) => void
   selectablePlayers: PlayerOption[]
   goalDrafts: GoalDraft[]
   onUpdateGoal: (

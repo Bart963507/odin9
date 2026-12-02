@@ -9,6 +9,7 @@ import { StatTiles } from './components/statTiles/statTiles'
 import { ProfileSection } from './components/profileSection/profileSection'
 import { ProfileRows } from './components/profileRows/profileRows'
 import type { ProfileRow } from './components/profileRows/profileRows'
+import { PlayerAttributesSection } from './components/playerAttributes/playerAttributesSection'
 
 type PlayerProfileProps = {
   player: Player
@@ -26,6 +27,7 @@ export function PlayerProfile({
   return (
     <Stack gap="lg">
       <PlayerHeader player={player} />
+      <PlayerAttributesSection player={player} />
       {stats ? (
         <>
           <MarketValueSection

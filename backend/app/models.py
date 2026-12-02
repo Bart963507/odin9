@@ -4,6 +4,7 @@ import enum
 from sqlalchemy import (
     CheckConstraint,
     Enum,
+    Float,
     ForeignKey,
     MetaData,
     String,
@@ -44,9 +45,63 @@ class DBPlayer(Base):
     role: Mapped[str | None] = mapped_column(String(50))
     position: Mapped[str | None] = mapped_column(String(50))
     number: Mapped[int | None]
+    height_cm: Mapped[float | None] = mapped_column(Float)
+    weight_kg: Mapped[float | None] = mapped_column(Float)
+    legacy_age: Mapped[int | None] = mapped_column("age")
+    date_of_birth: Mapped[datetime.date | None]
+    relationship_status: Mapped[str | None] = mapped_column(String(50))
+    hairiness: Mapped[int | None]
+    aggression: Mapped[int | None]
+    self_control: Mapped[int | None]
+    speed: Mapped[int | None]
+    third_half_work: Mapped[int | None]
+    tackling: Mapped[int | None]
+    training_readiness: Mapped[int | None]
+    moppie_score: Mapped[int | None]
 
     appearances: Mapped[list[DBAppearance]] = relationship(back_populates="player")
     events: Mapped[list[DBGameEvent]] = relationship(back_populates="player")
+    moppie_attendances: Mapped[list[DBMoppieAttendance]] = relationship(
+        back_populates="player", cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "hairiness BETWEEN 1 AND 99 "
+            "AND aggression BETWEEN 1 AND 99 "
+            "AND self_control BETWEEN 1 AND 99 "
+            "AND speed BETWEEN 1 AND 99 "
+            "AND third_half_work BETWEEN 1 AND 99 "
+            "AND tackling BETWEEN 1 AND 99 "
+            "AND training_readiness BETWEEN 1 AND 99",
+            name="ratings_1_to_99",
+        ),
+    )
+
+    @property
+    def bmi(self) -> float | None:
+        if self.height_cm is None or self.weight_kg is None or self.height_cm <= 0:
+            return None
+        height_m = self.height_cm / 100
+        return round(self.weight_kg / (height_m * height_m), 1)
+
+    @property
+    def age(self) -> int | None:
+        if self.date_of_birth is None:
+            return None
+
+        today = datetime.date.today()
+        if self.date_of_birth > today:
+            return None
+
+        return (
+            today.year
+            - self.date_of_birth.year
+            - (
+                (today.month, today.day)
+                < (self.date_of_birth.month, self.date_of_birth.day)
+            )
+        )
 
 
 class DBGame(Base):
@@ -66,10 +121,17 @@ class DBGame(Base):
     events: Mapped[list[DBGameEvent]] = relationship(
         back_populates="game", cascade="all, delete-orphan"
     )
+    moppie_attendances: Mapped[list[DBMoppieAttendance]] = relationship(
+        back_populates="game", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (
         CheckConstraint("goals_odin >= 0 AND goals_opponent >= 0", name="goals_nonneg"),
     )
+
+    @property
+    def moppie_attendance_player_ids(self) -> list[int]:
+        return sorted(attendance.player_id for attendance in self.moppie_attendances)
 
 
 class DBAppearance(Base):
@@ -90,6 +152,27 @@ class DBAppearance(Base):
 
     __table_args__ = (
         UniqueConstraint("game_id", "player_id", name="uq_appearances_game_player"),
+    )
+
+
+class DBMoppieAttendance(Base):
+    __tablename__ = "moppie_attendances"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game_id: Mapped[int] = mapped_column(
+        ForeignKey("games.id", ondelete="CASCADE"), index=True
+    )
+    player_id: Mapped[int] = mapped_column(
+        ForeignKey("players.id", ondelete="CASCADE"), index=True
+    )
+
+    game: Mapped[DBGame] = relationship(back_populates="moppie_attendances")
+    player: Mapped[DBPlayer] = relationship(back_populates="moppie_attendances")
+
+    __table_args__ = (
+        UniqueConstraint(
+            "game_id", "player_id", name="uq_moppie_attendances_game_player"
+        ),
     )
 
 

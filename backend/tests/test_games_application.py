@@ -20,6 +20,7 @@ from app.games.games_application import (
     MatchAlreadyReportedError,
     MatchReportPasswordNotConfiguredError,
     UnknownGameError,
+    UnknownPlayersError,
     create_match_report,
     update_match_report,
     verify_match_report_password,
@@ -303,6 +304,57 @@ class CreateMatchReportTests(unittest.TestCase):
             [(self.player.id, EventType.CLEAN_SHEET)],
         )
 
+    def test_moppie_attendance_counts_once_and_can_be_removed(self) -> None:
+        supporter_player = DBPlayer(
+            id=5,
+            first_name="Supporter",
+            last_name="Player",
+            role="Aanvaller",
+            position="Aanvaller",
+            number=9,
+        )
+        self.session.add(supporter_player)
+        self.session.commit()
+
+        report = self.make_report(
+            game_id=self.game.id,
+            goals_odin=1,
+            goals_opponent=0,
+            moppie_attendance_player_ids=[supporter_player.id],
+        )
+        create_match_report(self.session, report)
+
+        self.assertEqual(supporter_player.moppie_score, 1)
+        self.assertEqual(self.game.moppie_attendance_player_ids, [supporter_player.id])
+        self.assertNotIn(
+            supporter_player.id,
+            [appearance.player_id for appearance in self.game.appearances],
+        )
+
+        update_match_report(self.session, self.game.id, report)
+        self.assertEqual(supporter_player.moppie_score, 1)
+
+        report_without_attendance = self.make_report(
+            game_id=self.game.id,
+            goals_odin=1,
+            goals_opponent=0,
+            moppie_attendance_player_ids=[],
+        )
+        update_match_report(self.session, self.game.id, report_without_attendance)
+        self.assertIsNone(supporter_player.moppie_score)
+
+    def test_rejects_unknown_moppie_attendance_player(self) -> None:
+        with self.assertRaises(UnknownPlayersError):
+            create_match_report(
+                self.session,
+                self.make_report(
+                    game_id=self.game.id,
+                    goals_odin=1,
+                    goals_opponent=0,
+                    moppie_attendance_player_ids=[999],
+                ),
+            )
+
     def test_edit_rejects_mismatched_game_id(self) -> None:
         with self.assertRaises(FixtureMismatchError):
             update_match_report(
@@ -323,6 +375,7 @@ class CreateMatchReportTests(unittest.TestCase):
         goals_opponent: int,
         events: list[MatchEventIn] | None = None,
         lineup: list[LineupEntryIn] | None = None,
+        moppie_attendance_player_ids: list[int] | None = None,
     ) -> MatchReportIn:
         return MatchReportIn(
             game_id=game_id,
@@ -334,6 +387,7 @@ class CreateMatchReportTests(unittest.TestCase):
             goals_opponent=goals_opponent,
             lineup=lineup or [LineupEntryIn(player_id=self.player.id)],
             events=events or [],
+            moppie_attendance_player_ids=moppie_attendance_player_ids or [],
         )
 
 

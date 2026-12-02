@@ -21,6 +21,7 @@ export type MatchReportRequest = {
   competition: string | null
   goals_odin: number
   goals_opponent: number
+  moppie_attendance_player_ids: number[]
   lineup: {
     player_id: number
     started: boolean | null

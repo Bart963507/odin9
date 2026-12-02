@@ -8,6 +8,7 @@ from app.models import EventType
 LAST_MINUTE_OF_MATCH = 120
 MAX_LINEUP_SIZE = 30
 MAX_EVENTS_PER_MATCH = 100
+MAX_MOPPIE_ATTENDANCES = 100
 
 
 class GameOut(BaseModel):
@@ -20,6 +21,7 @@ class GameOut(BaseModel):
     competition: str | None
     goals_odin: int | None
     goals_opponent: int | None
+    moppie_attendance_player_ids: list[int]
 
 
 class LineupEntryIn(BaseModel):
@@ -50,6 +52,9 @@ class MatchReportIn(BaseModel):
     events: list[MatchEventIn] = Field(
         default_factory=list, max_length=MAX_EVENTS_PER_MATCH
     )
+    moppie_attendance_player_ids: list[int] = Field(
+        default_factory=list, max_length=MAX_MOPPIE_ATTENDANCES
+    )
 
     @model_validator(mode="after")
     def reject_duplicate_lineup_players(self) -> Self:
@@ -69,6 +74,14 @@ class MatchReportIn(BaseModel):
                 "Events for players not in the lineup: "
                 f"{sorted(players_outside_lineup)}"
             )
+        return self
+
+    @model_validator(mode="after")
+    def reject_duplicate_moppie_attendances(self) -> Self:
+        if len(set(self.moppie_attendance_player_ids)) != len(
+            self.moppie_attendance_player_ids
+        ):
+            raise ValueError("A player has more than one moppie attendance")
         return self
 
     @model_validator(mode="after")

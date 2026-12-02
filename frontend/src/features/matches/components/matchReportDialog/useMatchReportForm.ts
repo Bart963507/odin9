@@ -41,6 +41,9 @@ export function useMatchReportForm({
   const [homeScore, setHomeScore] = useState<number | string>('')
   const [awayScore, setAwayScore] = useState<number | string>('')
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<number[]>([])
+  const [moppieAttendancePlayerIds, setMoppieAttendancePlayerIds] = useState<
+    number[]
+  >([])
   const [goalDrafts, setGoalDrafts] = useState<GoalDraft[]>([])
   const [otherEventPlayers, setOtherEventPlayers] = useState<OtherEventPlayers>(
     emptyOtherEventPlayers,
@@ -100,6 +103,7 @@ export function useMatchReportForm({
     setSelectedPlayerIds(
       gameAppearances.map((appearance) => appearance.playerId),
     )
+    setMoppieAttendancePlayerIds(editingGame.moppieAttendancePlayerIds)
     setGoalDrafts(getGoalDrafts(gameEvents, editingGame.goalsOdin ?? 0))
     setOtherEventPlayers(
       getSavedOtherEventPlayers(gameEvents, opponentScoreForGame),
@@ -120,6 +124,7 @@ export function useMatchReportForm({
         queryClient.invalidateQueries({ queryKey: ['appearances'] }),
         queryClient.invalidateQueries({ queryKey: ['events'] }),
         queryClient.invalidateQueries({ queryKey: ['stats'] }),
+        queryClient.invalidateQueries({ queryKey: ['players'] }),
       ])
       closeDialog()
     },
@@ -130,6 +135,7 @@ export function useMatchReportForm({
     setHomeScore('')
     setAwayScore('')
     setSelectedPlayerIds([])
+    setMoppieAttendancePlayerIds([])
     setGoalDrafts([])
     setOtherEventPlayers(emptyOtherEventPlayers())
     saveReport.reset()
@@ -141,6 +147,7 @@ export function useMatchReportForm({
     setHomeScore('')
     setAwayScore('')
     setSelectedPlayerIds([])
+    setMoppieAttendancePlayerIds([])
     setGoalDrafts([])
     setOtherEventPlayers(emptyOtherEventPlayers())
   }
@@ -199,6 +206,14 @@ export function useMatchReportForm({
     }
   }
 
+  function toggleMoppieAttendance(playerId: number) {
+    setMoppieAttendancePlayerIds((current) =>
+      current.includes(playerId)
+        ? current.filter((id) => id !== playerId)
+        : [...current, playerId],
+    )
+  }
+
   function updateGoal(
     goalId: string,
     field: 'scorerId' | 'assisterId',
@@ -245,6 +260,7 @@ export function useMatchReportForm({
       competition: selectedGame.competition,
       goals_odin: isHomeOdin ? parsedHomeScore : parsedAwayScore,
       goals_opponent: isHomeOdin ? parsedAwayScore : parsedHomeScore,
+      moppie_attendance_player_ids: moppieAttendancePlayerIds,
       lineup: selectedPlayerIds.map((playerId) => {
         const appearance = existingAppearances.get(playerId)
         return {
@@ -290,6 +306,8 @@ export function useMatchReportForm({
     players,
     selectedPlayerIds,
     onTogglePlayer: togglePlayer,
+    moppieAttendancePlayerIds,
+    onToggleMoppieAttendance: toggleMoppieAttendance,
     selectablePlayers,
     goalDrafts,
     onUpdateGoal: updateGoal,

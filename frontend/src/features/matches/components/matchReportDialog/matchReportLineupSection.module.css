@@ -45,6 +45,13 @@
   gap: var(--mantine-spacing-sm);
 }
 
+.playerOption {
+  display: grid;
+  align-content: start;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
 .playerCard {
   display: flex;
   align-items: center;
@@ -59,6 +66,10 @@
 .playerCard[data-checked] {
   border-color: var(--mantine-primary-color-filled);
   background-color: var(--mantine-primary-color-light);
+}
+
+.moppieCheckbox {
+  padding-inline-start: var(--mantine-spacing-sm);
 }
 
 .playerName {

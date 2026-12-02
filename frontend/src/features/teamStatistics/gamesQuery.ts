@@ -12,6 +12,7 @@ export type Game = {
   competition: string | null
   goalsOdin: number | null
   goalsOpponent: number | null
+  moppieAttendancePlayerIds: number[]
 }
 
 const gameResponseSchema = z.object({
@@ -22,6 +23,7 @@ const gameResponseSchema = z.object({
   competition: z.string().nullable(),
   goals_odin: z.number().nullable(),
   goals_opponent: z.number().nullable(),
+  moppie_attendance_player_ids: z.array(z.number()),
 })
 
 type GameResponse = z.infer<typeof gameResponseSchema>
@@ -65,5 +67,6 @@ function toGame(response: GameResponse): Game {
     competition: response.competition,
     goalsOdin: response.goals_odin,
     goalsOpponent: response.goals_opponent,
+    moppieAttendancePlayerIds: response.moppie_attendance_player_ids,
   }
 }

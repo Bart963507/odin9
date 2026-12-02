@@ -11,7 +11,24 @@ export enum PlayerRole {
   Forward = 'Aanvaller',
 }
 
-export type Player = {
+export type PlayerAttributes = {
+  heightCm: number | null
+  weightKg: number | null
+  bmi: number | null
+  dateOfBirth: string | null
+  age: number | null
+  relationshipStatus: string | null
+  hairiness: number | null
+  aggression: number | null
+  selfControl: number | null
+  speed: number | null
+  thirdHalfWork: number | null
+  tackling: number | null
+  trainingReadiness: number | null
+  moppieScore: number | null
+}
+
+export type Player = PlayerAttributes & {
   id: number
   firstName: string
   lastName: string
@@ -27,6 +44,20 @@ const playerResponseSchema = z.object({
   role: z.enum(PlayerRole),
   position: z.string(),
   number: z.number().nullable(),
+  height_cm: z.number().nullable(),
+  weight_kg: z.number().nullable(),
+  bmi: z.number().nullable(),
+  date_of_birth: z.iso.date().nullable(),
+  age: z.number().nullable(),
+  relationship_status: z.string().nullable(),
+  hairiness: z.number().nullable(),
+  aggression: z.number().nullable(),
+  self_control: z.number().nullable(),
+  speed: z.number().nullable(),
+  third_half_work: z.number().nullable(),
+  tackling: z.number().nullable(),
+  training_readiness: z.number().nullable(),
+  moppie_score: z.number().nullable(),
 })
 
 type PlayerResponse = z.infer<typeof playerResponseSchema>
@@ -69,5 +100,19 @@ function toPlayer(response: PlayerResponse): Player {
     role: response.role,
     position: response.position,
     shirtNumber: response.number,
+    heightCm: response.height_cm,
+    weightKg: response.weight_kg,
+    bmi: response.bmi,
+    dateOfBirth: response.date_of_birth,
+    age: response.age,
+    relationshipStatus: response.relationship_status,
+    hairiness: response.hairiness,
+    aggression: response.aggression,
+    selfControl: response.self_control,
+    speed: response.speed,
+    thirdHalfWork: response.third_half_work,
+    tackling: response.tackling,
+    trainingReadiness: response.training_readiness,
+    moppieScore: response.moppie_score,
   }
 }

@@ -1,13 +1,17 @@
 from collections.abc import Sequence
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models import DBGame
 
 
 def select_games_ordered_by_date(session: Session) -> Sequence[DBGame]:
-    return session.scalars(select(DBGame).order_by(DBGame.date, DBGame.id)).all()
+    return session.scalars(
+        select(DBGame)
+        .options(selectinload(DBGame.moppie_attendances))
+        .order_by(DBGame.date, DBGame.id)
+    ).all()
 
 
 def select_game_by_id(session: Session, game_id: int) -> DBGame | None:

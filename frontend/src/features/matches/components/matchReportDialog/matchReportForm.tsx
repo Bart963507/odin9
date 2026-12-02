@@ -21,6 +21,8 @@ export function MatchReportForm({
   players,
   selectedPlayerIds,
   onTogglePlayer,
+  moppieAttendancePlayerIds,
+  onToggleMoppieAttendance,
   selectablePlayers,
   goalDrafts,
   onUpdateGoal,
@@ -72,6 +74,8 @@ export function MatchReportForm({
             players={players}
             selectedPlayerIds={selectedPlayerIds}
             onTogglePlayer={onTogglePlayer}
+            moppieAttendancePlayerIds={moppieAttendancePlayerIds}
+            onToggleMoppieAttendance={onToggleMoppieAttendance}
           />
           {canShowGoalFields && (
             <MatchReportGoalsSection
