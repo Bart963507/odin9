@@ -60,6 +60,6 @@ function isOdinAwayTeam(game: Game): boolean {
   return !isOdinTeamName(game.home) && isOdinTeamName(game.away)
 }
 
-function isOdinTeamName(teamName: string): boolean {
+export function isOdinTeamName(teamName: string): boolean {
   return teamName.toLowerCase().includes('odin')
 }

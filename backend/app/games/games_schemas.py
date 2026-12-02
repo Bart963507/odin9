@@ -37,6 +37,7 @@ class MatchEventIn(BaseModel):
 class MatchReportIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
+    game_id: int | None = Field(default=None, ge=1)
     date: datetime.date
     home: str = Field(min_length=1, max_length=100)
     away: str = Field(min_length=1, max_length=100)
@@ -68,4 +69,12 @@ class MatchReportIn(BaseModel):
                 "Events for players not in the lineup: "
                 f"{sorted(players_outside_lineup)}"
             )
+        return self
+
+    @model_validator(mode="after")
+    def require_scores_when_filling_existing_game(self) -> Self:
+        if self.game_id is not None and (
+            self.goals_odin is None or self.goals_opponent is None
+        ):
+            raise ValueError("Both scores are required for an existing game")
         return self

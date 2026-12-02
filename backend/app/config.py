@@ -1,8 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     database_url: str
     site_password: str = Field(min_length=8)
+    match_report_password: str | None = Field(default=None, min_length=8)
     jwt_secret: str = Field(min_length=32)
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
 
@@ -22,6 +23,15 @@ class Settings(BaseSettings):
         if isinstance(origins, str):
             return [origin.strip() for origin in origins.split(",") if origin.strip()]
         return origins
+
+    @model_validator(mode="after")
+    def require_distinct_match_report_password(self) -> Self:
+        if (
+            self.match_report_password is not None
+            and self.match_report_password == self.site_password
+        ):
+            raise ValueError("Match report password must differ from site password")
+        return self
 
 
 @lru_cache

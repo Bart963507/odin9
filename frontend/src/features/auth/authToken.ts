@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 const AUTH_TOKEN_STORAGE_KEY = 'odin9-auth-token'
+const MATCH_REPORT_ACCESS_TOKEN_STORAGE_KEY = 'odin9-match-report-access-token'
 
 export type AuthToken = {
   token: string
@@ -12,9 +13,15 @@ const storedAuthTokenSchema = z.object({
   expiresAt: z.iso.datetime({ offset: true }),
 })
 
-let currentAuthToken: AuthToken | null = readStoredAuthToken()
+let currentAuthToken: AuthToken | null = readStoredAuthToken(
+  AUTH_TOKEN_STORAGE_KEY,
+)
+let currentMatchReportAccessToken: AuthToken | null = readStoredAuthToken(
+  MATCH_REPORT_ACCESS_TOKEN_STORAGE_KEY,
+)
 
 export function saveAuthToken(authToken: AuthToken): void {
+  clearMatchReportAccessToken()
   currentAuthToken = authToken
   tryStorage(
     (storage) =>
@@ -25,7 +32,23 @@ export function saveAuthToken(authToken: AuthToken): void {
 
 export function clearAuthToken(): void {
   currentAuthToken = null
-  tryStorage((storage) => storage.removeItem(AUTH_TOKEN_STORAGE_KEY), undefined)
+  currentMatchReportAccessToken = null
+  tryStorage((storage) => {
+    storage.removeItem(AUTH_TOKEN_STORAGE_KEY)
+    storage.removeItem(MATCH_REPORT_ACCESS_TOKEN_STORAGE_KEY)
+  }, undefined)
+}
+
+export function saveMatchReportAccessToken(accessToken: AuthToken): void {
+  currentMatchReportAccessToken = accessToken
+  tryStorage(
+    (storage) =>
+      storage.setItem(
+        MATCH_REPORT_ACCESS_TOKEN_STORAGE_KEY,
+        JSON.stringify(accessToken),
+      ),
+    undefined,
+  )
 }
 
 export function readValidAuthToken(): string | null {
@@ -42,11 +65,33 @@ export function authorizationHeader(): Record<string, string> {
   return token === null ? {} : { Authorization: `Bearer ${token}` }
 }
 
-function readStoredAuthToken(): AuthToken | null {
-  const storedValue = tryStorage(
-    (storage) => storage.getItem(AUTH_TOKEN_STORAGE_KEY),
-    null,
+export function readValidMatchReportAccessToken(): string | null {
+  if (
+    currentMatchReportAccessToken === null ||
+    hasExpired(currentMatchReportAccessToken)
+  ) {
+    return null
+  }
+
+  return currentMatchReportAccessToken.token
+}
+
+export function matchReportAuthorizationHeader(): Record<string, string> {
+  const token = readValidMatchReportAccessToken()
+
+  return token === null ? {} : { 'X-Match-Report-Token': token }
+}
+
+function clearMatchReportAccessToken(): void {
+  currentMatchReportAccessToken = null
+  tryStorage(
+    (storage) => storage.removeItem(MATCH_REPORT_ACCESS_TOKEN_STORAGE_KEY),
+    undefined,
   )
+}
+
+function readStoredAuthToken(storageKey: string): AuthToken | null {
+  const storedValue = tryStorage((storage) => storage.getItem(storageKey), null)
 
   if (storedValue === null) {
     return null

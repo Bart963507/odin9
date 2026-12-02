@@ -60,8 +60,12 @@ class DBGame(Base):
     goals_odin: Mapped[int | None]
     goals_opponent: Mapped[int | None]
 
-    appearances: Mapped[list[DBAppearance]] = relationship(back_populates="game")
-    events: Mapped[list[DBGameEvent]] = relationship(back_populates="game")
+    appearances: Mapped[list[DBAppearance]] = relationship(
+        back_populates="game", cascade="all, delete-orphan"
+    )
+    events: Mapped[list[DBGameEvent]] = relationship(
+        back_populates="game", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (
         CheckConstraint("goals_odin >= 0 AND goals_opponent >= 0", name="goals_nonneg"),

@@ -18,8 +18,13 @@ app = FastAPI(title="Odin API", dependencies=[Depends(rate_limit("120/minute", "
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_methods=["GET", "POST", "PUT"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-Match-Report-Password",
+        "X-Match-Report-Token",
+    ],
 )
 
 TOKEN_REQUIRED = [Depends(require_token)]

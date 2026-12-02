@@ -1,15 +1,56 @@
+import hmac
+
 from sqlalchemy.orm import Session
 
-from app.games.games_repository import insert_game, select_games_ordered_by_date
+from app.config import get_settings
+from app.games.games_repository import (
+    insert_game,
+    select_game_by_id,
+    select_games_ordered_by_date,
+)
 from app.games.games_schemas import GameOut, MatchReportIn
-from app.models import DBAppearance, DBGame, DBGameEvent
+from app.models import DBAppearance, DBGame, DBGameEvent, EventType
 from app.players.players_repository import select_existing_player_ids
+
+CLEAN_SHEET_PLAYER_ID = 3
 
 
 class UnknownPlayersError(Exception):
     def __init__(self, player_ids: list[int]) -> None:
         super().__init__(f"Unknown player ids: {player_ids}")
         self.player_ids = player_ids
+
+
+class UnknownGameError(Exception):
+    def __init__(self, game_id: int) -> None:
+        super().__init__(f"Unknown game id: {game_id}")
+        self.game_id = game_id
+
+
+class MatchAlreadyReportedError(Exception):
+    def __init__(self, game_id: int) -> None:
+        super().__init__(f"Game {game_id} already has a score")
+        self.game_id = game_id
+
+
+class FixtureMismatchError(Exception):
+    pass
+
+
+class InvalidMatchReportPasswordError(Exception):
+    pass
+
+
+class MatchReportPasswordNotConfiguredError(Exception):
+    pass
+
+
+def verify_match_report_password(password: str) -> None:
+    expected_password = get_settings().match_report_password
+    if expected_password is None:
+        raise MatchReportPasswordNotConfiguredError
+    if not hmac.compare_digest(password.encode(), expected_password.encode()):
+        raise InvalidMatchReportPasswordError
 
 
 def get_games(session: Session) -> list[GameOut]:
@@ -23,7 +64,62 @@ def create_match_report(session: Session, report: MatchReportIn) -> GameOut:
     unknown_player_ids = find_unknown_player_ids(session, report)
     if unknown_player_ids:
         raise UnknownPlayersError(unknown_player_ids)
-    db_game = insert_game(session, to_db_game(report))
+
+    if report.game_id is None:
+        db_game = insert_game(session, to_db_game(report))
+    else:
+        existing_game = select_game_by_id(session, report.game_id)
+        if existing_game is None:
+            raise UnknownGameError(report.game_id)
+        if (
+            existing_game.goals_odin is not None
+            or existing_game.goals_opponent is not None
+        ):
+            raise MatchAlreadyReportedError(report.game_id)
+        if (existing_game.date, existing_game.home, existing_game.away) != (
+            report.date,
+            report.home,
+            report.away,
+        ):
+            raise FixtureMismatchError("Match report does not match the selected game")
+
+        db_game = existing_game
+        db_game.goals_odin = report.goals_odin
+        db_game.goals_opponent = report.goals_opponent
+        db_game.appearances.extend(to_db_appearances(report))
+        db_game.events.extend(to_db_events(report))
+
+    session.commit()
+    return GameOut.model_validate(db_game)
+
+
+def update_match_report(
+    session: Session, game_id: int, report: MatchReportIn
+) -> GameOut:
+    if report.game_id != game_id:
+        raise FixtureMismatchError("Match report id does not match the URL")
+
+    unknown_player_ids = find_unknown_player_ids(session, report)
+    if unknown_player_ids:
+        raise UnknownPlayersError(unknown_player_ids)
+
+    db_game = select_game_by_id(session, game_id)
+    if db_game is None:
+        raise UnknownGameError(game_id)
+    if (db_game.date, db_game.home, db_game.away) != (
+        report.date,
+        report.home,
+        report.away,
+    ):
+        raise FixtureMismatchError("Match report does not match the selected game")
+
+    db_game.goals_odin = report.goals_odin
+    db_game.goals_opponent = report.goals_opponent
+    db_game.appearances.clear()
+    db_game.events.clear()
+    session.flush()
+    db_game.appearances = to_db_appearances(report)
+    db_game.events = to_db_events(report)
     session.commit()
     return GameOut.model_validate(db_game)
 
@@ -42,20 +138,40 @@ def to_db_game(report: MatchReportIn) -> DBGame:
         competition=report.competition,
         goals_odin=report.goals_odin,
         goals_opponent=report.goals_opponent,
-        appearances=[
-            DBAppearance(
-                player_id=entry.player_id,
-                started=entry.started,
-                minutes_played=entry.minutes_played,
-            )
-            for entry in report.lineup
-        ],
-        events=[
-            DBGameEvent(
-                player_id=event.player_id,
-                event_type=event.event_type,
-                minute=event.minute,
-            )
-            for event in report.events
-        ],
+        appearances=to_db_appearances(report),
+        events=to_db_events(report),
     )
+
+
+def to_db_appearances(report: MatchReportIn) -> list[DBAppearance]:
+    return [
+        DBAppearance(
+            player_id=entry.player_id,
+            started=entry.started,
+            minutes_played=entry.minutes_played,
+        )
+        for entry in report.lineup
+    ]
+
+
+def to_db_events(report: MatchReportIn) -> list[DBGameEvent]:
+    events = [
+        DBGameEvent(
+            player_id=event.player_id,
+            event_type=event.event_type,
+            minute=event.minute,
+        )
+        for event in report.events
+        if event.event_type != EventType.CLEAN_SHEET
+    ]
+    if report.goals_opponent == 0 and any(
+        entry.player_id == CLEAN_SHEET_PLAYER_ID for entry in report.lineup
+    ):
+        events.append(
+            DBGameEvent(
+                player_id=CLEAN_SHEET_PLAYER_ID,
+                event_type=EventType.CLEAN_SHEET,
+                minute=None,
+            )
+        )
+    return events

@@ -13,5 +13,8 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"
   },
-  "eslint.workingDirectories": ["frontend"]
+  "eslint.workingDirectories": [
+    "frontend"
+  ],
+  "python.terminal.useEnvFile": true
 }
