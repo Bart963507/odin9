@@ -22,6 +22,7 @@ export type PlayerStats = {
 export interface PlayerStatsWithName extends PlayerStats {
   firstName: string
   lastName: string
+  shirtNumber: number | null
 }
 
 const playerStatsResponseSchema = z.object({
@@ -71,6 +72,7 @@ function addPlayerName(
     ...row,
     firstName: player?.firstName ?? '',
     lastName: player?.lastName ?? '',
+    shirtNumber: player?.shirtNumber ?? null,
   }
 }
 

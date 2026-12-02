@@ -1,7 +1,7 @@
 import { Table } from '@mantine/core'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { PlayerStatsWithName } from './statsQuery'
+import type { PlayerStats, PlayerStatsWithName } from './statsQuery'
 import classes from './statsTable.module.css'
 
 type StatsTableProps = {
@@ -96,7 +96,7 @@ export function StatsTable({ rows }: StatsTableProps) {
 }
 
 type StatsColumn = {
-  key: keyof PlayerStatsWithName | 'name'
+  key: keyof PlayerStats | 'name'
   label: string
   value: string | number
 }

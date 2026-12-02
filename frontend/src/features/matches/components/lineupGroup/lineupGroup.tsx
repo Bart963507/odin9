@@ -1,8 +1,7 @@
-import { Anchor, Group, Stack, Text } from '@mantine/core'
-import { Link } from '@tanstack/react-router'
+import { Stack, Text } from '@mantine/core'
 import type { Appearance } from '#/features/appearances/appearancesQuery'
+import { PlayerLink } from '#/features/players/components/playerLink/playerLink'
 import type { Player } from '#/features/players/playersQuery'
-import classes from './lineupGroup.module.css'
 
 type LineupGroupProps = {
   title: string
@@ -30,30 +29,22 @@ export function LineupGroup({
         const player = playersById.get(appearance.playerId)
 
         return (
-          <Group key={appearance.playerId} gap="sm" wrap="nowrap">
-            <Text className={classes.shirtNumber}>
-              {player?.shirtNumber ?? ''}
-            </Text>
-            <Anchor
-              className={classes.name}
-              renderRoot={(props) => (
-                <Link
-                  {...props}
-                  to="/players/$playerId"
-                  params={{ playerId: String(appearance.playerId) }}
-                />
-              )}
-            >
-              {player
+          <PlayerLink
+            key={appearance.playerId}
+            playerId={appearance.playerId}
+            name={
+              player
                 ? `${player.firstName} ${player.lastName}`
-                : `Speler ${appearance.playerId}`}
-            </Anchor>
+                : `Speler ${appearance.playerId}`
+            }
+            shirtNumber={player?.shirtNumber ?? null}
+          >
             {appearance.minutesPlayed !== null && (
               <Text c="dimmed" size="sm">
                 {appearance.minutesPlayed}'
               </Text>
             )}
-          </Group>
+          </PlayerLink>
         )
       })}
     </Stack>
