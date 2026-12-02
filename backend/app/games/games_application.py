@@ -1,5 +1,8 @@
+import hmac
+
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.games.games_repository import (
     insert_game,
     select_game_by_id,
@@ -32,6 +35,22 @@ class MatchAlreadyReportedError(Exception):
 
 class FixtureMismatchError(Exception):
     pass
+
+
+class InvalidMatchReportPasswordError(Exception):
+    pass
+
+
+class MatchReportPasswordNotConfiguredError(Exception):
+    pass
+
+
+def verify_match_report_password(password: str) -> None:
+    expected_password = get_settings().match_report_password
+    if expected_password is None:
+        raise MatchReportPasswordNotConfiguredError
+    if not hmac.compare_digest(password.encode(), expected_password.encode()):
+        raise InvalidMatchReportPasswordError
 
 
 def get_games(session: Session) -> list[GameOut]:

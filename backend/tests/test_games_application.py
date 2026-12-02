@@ -1,17 +1,34 @@
 import datetime
 import unittest
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
+from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+from app.auth.auth_application import (
+    InvalidTokenError as InvalidSiteTokenError,
+)
+from app.auth.auth_application import (
+    verify_token,
+)
+from app.config import Settings
 from app.games.games_application import (
     FixtureMismatchError,
+    InvalidMatchReportPasswordError,
     MatchAlreadyReportedError,
+    MatchReportPasswordNotConfiguredError,
     UnknownGameError,
     create_match_report,
     update_match_report,
+    verify_match_report_password,
 )
 from app.games.games_schemas import LineupEntryIn, MatchEventIn, MatchReportIn
+from app.games.match_report_access import (
+    issue_match_report_access_token,
+    verify_match_report_access_token,
+)
 from app.models import Base, DBAppearance, DBGame, DBGameEvent, DBPlayer, EventType
 from app.stats.stats_application import get_player_stats
 
@@ -318,6 +335,59 @@ class CreateMatchReportTests(unittest.TestCase):
             lineup=lineup or [LineupEntryIn(player_id=self.player.id)],
             events=events or [],
         )
+
+
+class MatchReportPasswordTests(unittest.TestCase):
+    def test_settings_reject_the_site_password_as_the_extra_password(self) -> None:
+        with self.assertRaises(ValidationError):
+            Settings(
+                database_url="sqlite+pysqlite:///:memory:",
+                site_password="site-password",
+                match_report_password="site-password",
+                jwt_secret="secret-value-that-is-at-least-thirty-two-characters",
+            )
+
+    @patch("app.games.games_application.get_settings")
+    def test_accepts_the_configured_password(self, get_settings: MagicMock) -> None:
+        get_settings.return_value = SimpleNamespace(
+            match_report_password="distinct-extra-password"
+        )
+
+        verify_match_report_password("distinct-extra-password")
+
+    @patch("app.games.games_application.get_settings")
+    def test_rejects_an_incorrect_password(self, get_settings: MagicMock) -> None:
+        get_settings.return_value = SimpleNamespace(
+            match_report_password="distinct-extra-password"
+        )
+
+        with self.assertRaises(InvalidMatchReportPasswordError):
+            verify_match_report_password("wrong-password")
+
+    @patch("app.games.games_application.get_settings")
+    def test_reports_when_no_password_is_configured(
+        self, get_settings: MagicMock
+    ) -> None:
+        get_settings.return_value = SimpleNamespace(match_report_password=None)
+
+        with self.assertRaises(MatchReportPasswordNotConfiguredError):
+            verify_match_report_password("some-password")
+
+    @patch("app.auth.auth_application.get_settings")
+    @patch("app.games.match_report_access.get_settings")
+    def test_scoped_access_token_is_not_a_site_login_token(
+        self,
+        report_settings: MagicMock,
+        site_settings: MagicMock,
+    ) -> None:
+        settings = SimpleNamespace(jwt_secret="a-site-secret-with-at-least-32-chars")
+        report_settings.return_value = settings
+        site_settings.return_value = settings
+        access_token = issue_match_report_access_token()
+
+        verify_match_report_access_token(access_token.access_token)
+        with self.assertRaises(InvalidSiteTokenError):
+            verify_token(access_token.access_token)
 
 
 if __name__ == "__main__":
