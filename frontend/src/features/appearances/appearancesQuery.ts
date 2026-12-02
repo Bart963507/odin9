@@ -7,6 +7,8 @@ import { authorizationHeader } from '#/features/auth/authToken'
 export type Appearance = {
   gameId: number
   playerId: number
+  started: boolean | null
+  minutesPlayed: number | null
 }
 
 const appearanceResponseSchema = z.object({
@@ -55,5 +57,7 @@ function toAppearance(response: AppearanceResponse): Appearance {
   return {
     gameId: response.game_id,
     playerId: response.player_id,
+    started: response.started,
+    minutesPlayed: response.minutes_played,
   }
 }

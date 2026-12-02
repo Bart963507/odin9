@@ -1,0 +1,22 @@
+.table {
+  background-color: var(--mantine-color-white);
+}
+
+.head th {
+  background-color: var(--mantine-color-red-7);
+  color: var(--mantine-color-white);
+}
+
+.row {
+  cursor: pointer;
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

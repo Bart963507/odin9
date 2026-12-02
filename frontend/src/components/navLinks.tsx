@@ -10,6 +10,7 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
   const matchRoute = useMatchRoute()
   const statsActive = Boolean(matchRoute({ to: '/' }))
   const playersActive = Boolean(matchRoute({ to: '/players', fuzzy: true }))
+  const matchesActive = Boolean(matchRoute({ to: '/matches', fuzzy: true }))
   const teamStatsActive = Boolean(matchRoute({ to: '/team-statistics' }))
   const coenDillenActive = Boolean(matchRoute({ to: '/coen-dillen-index' }))
 
@@ -31,6 +32,14 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
           )}
         >
           Spelers
+        </Button>
+        <Button
+          variant={matchesActive ? 'filled' : 'subtle'}
+          renderRoot={(props) => (
+            <Link {...props} to="/matches" onClick={onNavigate} />
+          )}
+        >
+          Wedstrijden
         </Button>
         <Button
           variant={teamStatsActive ? 'filled' : 'subtle'}
@@ -64,6 +73,13 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
         active={playersActive}
         renderRoot={(props) => (
           <Link {...props} to="/players" onClick={onNavigate} />
+        )}
+      />
+      <NavLink
+        label="Wedstrijden"
+        active={matchesActive}
+        renderRoot={(props) => (
+          <Link {...props} to="/matches" onClick={onNavigate} />
         )}
       />
       <NavLink
