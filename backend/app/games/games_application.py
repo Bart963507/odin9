@@ -18,7 +18,6 @@ from app.models import (
 )
 from app.players.players_repository import (
     select_existing_player_ids,
-    select_player_by_id,
 )
 
 CLEAN_SHEET_PLAYER_ID = 3
@@ -74,7 +73,6 @@ def create_match_report(session: Session, report: MatchReportIn) -> GameOut:
     if unknown_player_ids:
         raise UnknownPlayersError(unknown_player_ids)
 
-    previous_moppie_attendance_ids: set[int] = set()
     if report.game_id is None:
         db_game = insert_game(session, to_db_game(report))
     else:
@@ -94,18 +92,12 @@ def create_match_report(session: Session, report: MatchReportIn) -> GameOut:
             raise FixtureMismatchError("Match report does not match the selected game")
 
         db_game = existing_game
-        previous_moppie_attendance_ids = set(db_game.moppie_attendance_player_ids)
         db_game.goals_odin = report.goals_odin
         db_game.goals_opponent = report.goals_opponent
         db_game.appearances.extend(to_db_appearances(report))
         db_game.events.extend(to_db_events(report))
         db_game.moppie_attendances.extend(to_db_moppie_attendances(report))
 
-    update_moppie_scores(
-        session,
-        previous_moppie_attendance_ids,
-        set(report.moppie_attendance_player_ids),
-    )
     session.commit()
     return GameOut.model_validate(db_game)
 
@@ -132,7 +124,6 @@ def update_match_report(
 
     db_game.goals_odin = report.goals_odin
     db_game.goals_opponent = report.goals_opponent
-    previous_moppie_attendance_ids = set(db_game.moppie_attendance_player_ids)
     db_game.appearances.clear()
     db_game.events.clear()
     db_game.moppie_attendances.clear()
@@ -140,11 +131,6 @@ def update_match_report(
     db_game.appearances = to_db_appearances(report)
     db_game.events = to_db_events(report)
     db_game.moppie_attendances = to_db_moppie_attendances(report)
-    update_moppie_scores(
-        session,
-        previous_moppie_attendance_ids,
-        set(report.moppie_attendance_player_ids),
-    )
     session.commit()
     return GameOut.model_validate(db_game)
 
@@ -211,23 +197,3 @@ def to_db_moppie_attendances(
         DBMoppieAttendance(player_id=player_id)
         for player_id in report.moppie_attendance_player_ids
     ]
-
-
-def update_moppie_scores(
-    session: Session,
-    previous_player_ids: set[int],
-    current_player_ids: set[int],
-) -> None:
-    for player_id in previous_player_ids | current_player_ids:
-        score_change = int(player_id in current_player_ids) - int(
-            player_id in previous_player_ids
-        )
-        if score_change == 0:
-            continue
-
-        db_player = select_player_by_id(session, player_id)
-        if db_player is None:
-            raise UnknownPlayersError([player_id])
-
-        next_score = (db_player.moppie_score or 0) + score_change
-        db_player.moppie_score = next_score if next_score > 0 else None

@@ -18,6 +18,8 @@ type RatingOption = {
   key: RatingKey
   label: string
   getValue: (player: Player) => number | null
+  getMaximumValue?: (player: Player) => number
+  minimumValue?: number
   usesHairinessColors?: boolean
 }
 
@@ -66,6 +68,8 @@ const ratingOptions: readonly RatingOption[] = [
     key: 'moppieScore',
     label: 'Moppie-score (seizoen)',
     getValue: (player: Player) => player.moppieScore,
+    getMaximumValue: (player: Player) => player.moppieScoreMax,
+    minimumValue: 0,
   },
 ]
 
@@ -76,14 +80,25 @@ type PlayerRatingListProps = {
 export function PlayerRatingList({ player }: PlayerRatingListProps) {
   return (
     <div className={classes.ratingList}>
-      {ratingOptions.map((option) => (
-        <PlayerRating
-          key={option.key}
-          label={option.label}
-          value={normalizeRating(option.getValue(player))}
-          usesHairinessColors={option.usesHairinessColors ?? false}
-        />
-      ))}
+      {ratingOptions.map((option) => {
+        const minimumValue = option.minimumValue ?? 1
+        const maximumValue = option.getMaximumValue?.(player) ?? 99
+
+        return (
+          <PlayerRating
+            key={option.key}
+            label={option.label}
+            value={normalizeRating(
+              option.getValue(player),
+              minimumValue,
+              maximumValue,
+            )}
+            minimumValue={minimumValue}
+            maximumValue={maximumValue}
+            usesHairinessColors={option.usesHairinessColors ?? false}
+          />
+        )
+      })}
     </div>
   )
 }
@@ -91,15 +106,21 @@ export function PlayerRatingList({ player }: PlayerRatingListProps) {
 type PlayerRatingProps = {
   label: string
   value: number | null
+  minimumValue: number
+  maximumValue: number
   usesHairinessColors: boolean
 }
 
 function PlayerRating({
   label,
   value,
+  minimumValue,
+  maximumValue,
   usesHairinessColors,
 }: PlayerRatingProps) {
-  const accessibleValue = value === null ? 'niet ingevuld' : `${value} van 99`
+  const hasScale = maximumValue > minimumValue
+  const accessibleValue =
+    value === null ? 'niet ingevuld' : `${value} van ${maximumValue}`
 
   return (
     <div className={classes.ratingRow}>
@@ -107,7 +128,9 @@ function PlayerRating({
         {label}
       </Text>
       <div
-        className={`${classes.gauge} ${value === null ? classes.gaugeUnset : ''}`}
+        className={`${classes.gauge} ${
+          value === null || !hasScale ? classes.gaugeUnset : ''
+        }`}
         role="img"
         aria-label={`${label}: ${accessibleValue}`}
       >
@@ -116,10 +139,12 @@ function PlayerRating({
             usesHairinessColors ? classes.hairinessArc : ''
           }`}
         />
-        {value !== null && (
+        {value !== null && hasScale && (
           <div
             className={classes.needle}
-            style={{ transform: `rotate(${needleRotation(value)}deg)` }}
+            style={{
+              transform: `rotate(${needleRotation(value, minimumValue, maximumValue)}deg)`,
+            }}
           />
         )}
         <div className={classes.gaugeHub} />
@@ -128,10 +153,20 @@ function PlayerRating({
   )
 }
 
-function normalizeRating(value: number | null): number | null {
-  return value === null ? null : Math.min(99, Math.max(1, value))
+function normalizeRating(
+  value: number | null,
+  minimumValue: number,
+  maximumValue: number,
+): number | null {
+  return value === null
+    ? null
+    : Math.min(maximumValue, Math.max(minimumValue, value))
 }
 
-function needleRotation(value: number): number {
-  return -90 + ((value - 1) / 98) * 180
+function needleRotation(
+  value: number,
+  minimumValue: number,
+  maximumValue: number,
+): number {
+  return -90 + ((value - minimumValue) / (maximumValue - minimumValue)) * 180
 }

@@ -6,9 +6,10 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.models import Base, DBPlayer
+from app.models import Base, DBGame, DBMoppieAttendance, DBPlayer
 from app.players.players_application import (
     PlayerNotFoundError,
+    current_season_dates,
     get_players,
     update_player_attributes,
 )
@@ -90,13 +91,97 @@ class PlayerAttributesTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             PlayerAttributesIn(aggression=100)
 
-    def test_moppie_score_is_limited_to_ninety_nine_in_player_response(self) -> None:
-        self.player.moppie_score = 100
+    def test_moppie_score_uses_season_attendances_and_played_match_count(self) -> None:
+        today = datetime.date.today()
+        season_start, _ = current_season_dates(today)
+        played_with_attendance = DBGame(
+            date=today,
+            home="Odin",
+            away="Opponent A",
+            competition="League",
+            goals_odin=1,
+            goals_opponent=0,
+        )
+        played_without_attendance = DBGame(
+            date=today,
+            home="Odin",
+            away="Opponent B",
+            competition="League",
+            goals_odin=0,
+            goals_opponent=0,
+        )
+        unplayed_fixture = DBGame(
+            date=today,
+            home="Odin",
+            away="Opponent C",
+            competition="League",
+            goals_odin=None,
+            goals_opponent=None,
+        )
+        previous_season_game = DBGame(
+            date=season_start - datetime.timedelta(days=1),
+            home="Odin",
+            away="Opponent D",
+            competition="League",
+            goals_odin=2,
+            goals_opponent=1,
+        )
+        additional_played_games = [
+            DBGame(
+                date=today,
+                home="Odin",
+                away=f"Opponent {index}",
+                competition="League",
+                goals_odin=1,
+                goals_opponent=0,
+            )
+            for index in range(99)
+        ]
+        self.session.add_all(
+            [
+                played_with_attendance,
+                played_without_attendance,
+                unplayed_fixture,
+                previous_season_game,
+                *additional_played_games,
+            ]
+        )
+        self.session.commit()
+        self.session.add_all(
+            [
+                DBMoppieAttendance(
+                    game_id=played_with_attendance.id,
+                    player_id=self.player.id,
+                ),
+                DBMoppieAttendance(
+                    game_id=previous_season_game.id,
+                    player_id=self.player.id,
+                ),
+                *[
+                    DBMoppieAttendance(
+                        game_id=game.id,
+                        player_id=self.player.id,
+                    )
+                    for game in additional_played_games
+                ],
+            ]
+        )
         self.session.commit()
 
         result = get_players(self.session)
 
-        self.assertEqual(result[0].moppie_score, 99)
+        self.assertEqual(result[0].moppie_score, 100)
+        self.assertEqual(result[0].moppie_score_max, 101)
+
+    def test_current_season_runs_from_july_through_june(self) -> None:
+        self.assertEqual(
+            current_season_dates(datetime.date(2027, 6, 30)),
+            (datetime.date(2026, 7, 1), datetime.date(2027, 7, 1)),
+        )
+        self.assertEqual(
+            current_season_dates(datetime.date(2027, 7, 1)),
+            (datetime.date(2027, 7, 1), datetime.date(2028, 7, 1)),
+        )
 
     def test_attribute_update_requires_match_report_access(self) -> None:
         for token in (None, "invalid"):

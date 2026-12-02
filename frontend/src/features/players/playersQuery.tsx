@@ -25,7 +25,8 @@ export type PlayerAttributes = {
   thirdHalfWork: number | null
   tackling: number | null
   trainingReadiness: number | null
-  moppieScore: number | null
+  moppieScore: number
+  moppieScoreMax: number
 }
 
 export type Player = PlayerAttributes & {
@@ -57,7 +58,8 @@ const playerResponseSchema = z.object({
   third_half_work: z.number().nullable(),
   tackling: z.number().nullable(),
   training_readiness: z.number().nullable(),
-  moppie_score: z.number().nullable(),
+  moppie_score: z.number().int().nonnegative(),
+  moppie_score_max: z.number().int().nonnegative(),
 })
 
 type PlayerResponse = z.infer<typeof playerResponseSchema>
@@ -114,5 +116,6 @@ function toPlayer(response: PlayerResponse): Player {
     tackling: response.tackling,
     trainingReadiness: response.training_readiness,
     moppieScore: response.moppie_score,
+    moppieScoreMax: response.moppie_score_max,
   }
 }

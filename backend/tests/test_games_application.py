@@ -324,7 +324,6 @@ class CreateMatchReportTests(unittest.TestCase):
         )
         create_match_report(self.session, report)
 
-        self.assertEqual(supporter_player.moppie_score, 1)
         self.assertEqual(self.game.moppie_attendance_player_ids, [supporter_player.id])
         self.assertNotIn(
             supporter_player.id,
@@ -332,7 +331,7 @@ class CreateMatchReportTests(unittest.TestCase):
         )
 
         update_match_report(self.session, self.game.id, report)
-        self.assertEqual(supporter_player.moppie_score, 1)
+        self.assertEqual(self.game.moppie_attendance_player_ids, [supporter_player.id])
 
         report_without_attendance = self.make_report(
             game_id=self.game.id,
@@ -341,7 +340,7 @@ class CreateMatchReportTests(unittest.TestCase):
             moppie_attendance_player_ids=[],
         )
         update_match_report(self.session, self.game.id, report_without_attendance)
-        self.assertIsNone(supporter_player.moppie_score)
+        self.assertEqual(self.game.moppie_attendance_player_ids, [])
 
     def test_rejects_unknown_moppie_attendance_player(self) -> None:
         with self.assertRaises(UnknownPlayersError):

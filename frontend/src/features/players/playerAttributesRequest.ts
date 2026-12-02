@@ -8,7 +8,7 @@ import type { PlayerAttributes } from './playersQuery'
 
 export type PlayerAttributesInput = Omit<
   PlayerAttributes,
-  'age' | 'bmi' | 'moppieScore'
+  'age' | 'bmi' | 'moppieScore' | 'moppieScoreMax'
 >
 
 export async function updatePlayerAttributes(

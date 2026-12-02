@@ -24,7 +24,7 @@ export function MatchReportLineupSection({
     <section className={classes.section}>
       <h2 className={classes.title}>Wie speelden er?</h2>
       <Text size="xs" c="dimmed">
-        Vink ook aan bij wie de vriendin als supporter aanwezig was; dit kan ook
+        Vink ook aan wiens moppie als supporter aanwezig was; dit kan ook
         als de speler niet heeft meegespeeld.
       </Text>
       <div className={classes.groups}>
@@ -55,7 +55,7 @@ export function MatchReportLineupSection({
                       <Checkbox
                         className={classes.moppieCheckbox}
                         size="xs"
-                        label="Vriendin aanwezig"
+                        label="Moppie aanwezig"
                         checked={moppieAttendancePlayerIds.includes(player.id)}
                         onChange={() => onToggleMoppieAttendance(player.id)}
                       />

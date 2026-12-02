@@ -33,7 +33,8 @@ class PlayerOut(BaseModel):
     third_half_work: int | None
     tackling: int | None
     training_readiness: int | None
-    moppie_score: int | None
+    moppie_score: int = 0
+    moppie_score_max: int = 0
 
 
 class PlayerAttributesIn(BaseModel):
