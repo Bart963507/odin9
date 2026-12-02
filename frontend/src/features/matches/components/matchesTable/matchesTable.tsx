@@ -18,7 +18,7 @@ export function MatchesTable({ games, onEdit }: MatchesTableProps) {
   const navigate = useNavigate()
 
   return (
-    <Table.ScrollContainer className={classes.scrollContainer}>
+    <Table.ScrollContainer minWidth={600}>
       <Table className={classes.table}>
         <Table.Thead className={classes.head}>
           <Table.Tr>
