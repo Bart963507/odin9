@@ -52,22 +52,20 @@ export function getPlayedGames(games: Game[]): PlayedGame[] {
       const goalsFor = game.goalsOdin
       const goalsAgainst = game.goalsOpponent
 
-      if (goalsFor === null || goalsAgainst === null) {
-        return null
-      }
-
-      return {
-        id: game.id,
-        date: game.date,
-        goalsFor,
-        goalsAgainst,
-        result:
-          goalsFor > goalsAgainst
-            ? gameResults.win
-            : goalsFor === goalsAgainst
-              ? gameResults.draw
-              : gameResults.loss,
-      } satisfies PlayedGame
+      return goalsFor === null || goalsAgainst === null
+        ? null
+        : ({
+            id: game.id,
+            date: game.date,
+            goalsFor,
+            goalsAgainst,
+            result:
+              goalsFor > goalsAgainst
+                ? gameResults.win
+                : goalsFor === goalsAgainst
+                  ? gameResults.draw
+                  : gameResults.loss,
+          } satisfies PlayedGame)
     })
     .filter((game): game is PlayedGame => game !== null)
     .sort(
@@ -125,8 +123,11 @@ export function getPlayerLeaders(
   players: PlayerStatsWithName[],
   key: (typeof playerLeaderStats)[number]['key'],
 ): PlayerStatsWithName[] {
-  if (players.length === 0) return []
-
-  const highestValue = Math.max(...players.map((player) => player[key]))
-  return players.filter((player) => player[key] === highestValue)
+  const highestValue =
+    players.length === 0
+      ? null
+      : Math.max(...players.map((player) => player[key]))
+  return highestValue === null
+    ? []
+    : players.filter((player) => player[key] === highestValue)
 }

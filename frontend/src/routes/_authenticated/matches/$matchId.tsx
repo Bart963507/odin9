@@ -34,11 +34,7 @@ function MatchRoute() {
   })
   const game = games.find((candidate) => candidate.id === Number(matchId))
 
-  if (!game) {
-    return <Text>Wedstrijd niet gevonden</Text>
-  }
-
-  return (
+  return game ? (
     <MatchDetail
       game={game}
       appearances={appearances.filter(
@@ -47,5 +43,7 @@ function MatchRoute() {
       events={events.filter((event) => event.gameId === game.id)}
       players={players}
     />
+  ) : (
+    <Text>Wedstrijd niet gevonden</Text>
   )
 }

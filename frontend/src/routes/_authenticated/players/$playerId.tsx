@@ -34,16 +34,14 @@ function PlayerPage() {
   })
   const player = players.find((p) => p.id === Number(playerId))
 
-  if (!player) {
-    return <Text>Speler niet gevonden</Text>
-  }
-
-  return (
+  return player ? (
     <PlayerProfile
       player={player}
       stats={stats.find((row) => row.playerId === player.id)}
       events={events}
       appearances={appearances}
     />
+  ) : (
+    <Text>Speler niet gevonden</Text>
   )
 }

@@ -136,17 +136,15 @@ export function seasonGameCount(
 export function formatMarketValue(amount: number): string {
   const sign = amount < 0 ? '-' : ''
   const abs = Math.abs(amount)
+  const formattedAmount =
+    abs >= 1_000_000
+      ? `${(abs / 1_000_000).toLocaleString('nl-NL', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })} mln €`
+      : `${(abs / 1_000).toLocaleString('nl-NL', {
+          maximumFractionDigits: 0,
+        })} k €`
 
-  if (abs >= 1_000_000) {
-    const millions = (abs / 1_000_000).toLocaleString('nl-NL', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
-    return `${sign}${millions} mln €`
-  }
-
-  const thousands = (abs / 1_000).toLocaleString('nl-NL', {
-    maximumFractionDigits: 0,
-  })
-  return `${sign}${thousands} k €`
+  return `${sign}${formattedAmount}`
 }

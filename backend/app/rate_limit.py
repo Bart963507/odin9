@@ -46,9 +46,9 @@ def enforce_limit_for_key(
 
 
 def client_address_of(request: Request) -> str:
-    if railway_client_ip := request.headers.get(RAILWAY_CLIENT_IP_HEADER):
-        return railway_client_ip
-    return request.client.host if request.client else "unknown"
+    railway_client_ip = request.headers.get(RAILWAY_CLIENT_IP_HEADER)
+    fallback_address = request.client.host if request.client else "unknown"
+    return railway_client_ip or fallback_address
 
 
 def seconds_until_reset(

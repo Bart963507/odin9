@@ -29,7 +29,7 @@ def add_player(player: PlayerIn, session: SessionDependency) -> PlayerOut:
     return create_player(session, player)
 
 
-@router.put("/{player_id}/attributes")
+@router.put("/{player_id}/attributes", summary="Update player attributes")
 def edit_player_attributes(
     player_id: int,
     attributes: PlayerAttributesIn,
@@ -53,9 +53,10 @@ def edit_player_attributes(
         ) from error
 
     try:
-        return update_player_attributes(session, player_id, attributes)
+        player = update_player_attributes(session, player_id, attributes)
     except PlayerNotFoundError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(error),
         ) from error
+    return player

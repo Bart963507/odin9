@@ -81,9 +81,7 @@ function disciplineRows(stats: PlayerStats): ProfileRow[] {
 }
 
 function perGame(count: number, games: number): string {
-  if (!games) {
-    return '–'
-  }
-
-  return (count / games).toLocaleString('nl-NL', { maximumFractionDigits: 2 })
+  return games
+    ? (count / games).toLocaleString('nl-NL', { maximumFractionDigits: 2 })
+    : '–'
 }

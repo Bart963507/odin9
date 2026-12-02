@@ -29,13 +29,13 @@ export function StatsTable({ rows }: StatsTableProps) {
     : rows
 
   function toggleSort(key: StatsColumn['key']) {
-    setSort((current) => {
-      if (current?.key !== key) return { key, direction: 'descending' }
-      if (current.direction === 'descending') {
-        return { key, direction: 'ascending' }
-      }
-      return null
-    })
+    setSort((current) =>
+      current === null || current.key !== key
+        ? { key, direction: 'descending' }
+        : current.direction === 'descending'
+          ? { key, direction: 'ascending' }
+          : null,
+    )
   }
 
   return (

@@ -52,11 +52,9 @@ export function saveMatchReportAccessToken(accessToken: AuthToken): void {
 }
 
 export function readValidAuthToken(): string | null {
-  if (currentAuthToken === null || hasExpired(currentAuthToken)) {
-    return null
-  }
-
-  return currentAuthToken.token
+  return currentAuthToken === null || hasExpired(currentAuthToken)
+    ? null
+    : currentAuthToken.token
 }
 
 export function authorizationHeader(): Record<string, string> {
@@ -66,14 +64,10 @@ export function authorizationHeader(): Record<string, string> {
 }
 
 export function readValidMatchReportAccessToken(): string | null {
-  if (
-    currentMatchReportAccessToken === null ||
+  return currentMatchReportAccessToken === null ||
     hasExpired(currentMatchReportAccessToken)
-  ) {
-    return null
-  }
-
-  return currentMatchReportAccessToken.token
+    ? null
+    : currentMatchReportAccessToken.token
 }
 
 export function matchReportAuthorizationHeader(): Record<string, string> {
@@ -92,30 +86,31 @@ function clearMatchReportAccessToken(): void {
 
 function readStoredAuthToken(storageKey: string): AuthToken | null {
   const storedValue = tryStorage((storage) => storage.getItem(storageKey), null)
-
-  if (storedValue === null) {
-    return null
-  }
-
-  const parsed = storedAuthTokenSchema.safeParse(parseJson(storedValue))
-
-  return parsed.success ? parsed.data : null
+  const parsed =
+    storedValue === null
+      ? null
+      : storedAuthTokenSchema.safeParse(parseJson(storedValue))
+  return parsed?.success ? parsed.data : null
 }
 
 function tryStorage<T>(action: (storage: Storage) => T, fallback: T): T {
+  let result = fallback
   try {
-    return action(localStorage)
+    result = action(localStorage)
   } catch {
-    return fallback
+    result = fallback
   }
+  return result
 }
 
 function parseJson(value: string): unknown {
+  let result: unknown = null
   try {
-    return JSON.parse(value)
+    result = JSON.parse(value)
   } catch {
-    return null
+    result = null
   }
+  return result
 }
 
 function hasExpired(authToken: AuthToken): boolean {

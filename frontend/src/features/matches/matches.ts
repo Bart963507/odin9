@@ -35,17 +35,21 @@ export function getCompetitions(games: Game[]): string[] {
 }
 
 export function getMatchResult(game: Game): GameResult | null {
-  if (game.goalsOdin === null || game.goalsOpponent === null) return null
-  if (game.goalsOdin > game.goalsOpponent) return gameResults.win
-  if (game.goalsOdin === game.goalsOpponent) return gameResults.draw
-  return gameResults.loss
+  return game.goalsOdin === null || game.goalsOpponent === null
+    ? null
+    : game.goalsOdin > game.goalsOpponent
+      ? gameResults.win
+      : game.goalsOdin === game.goalsOpponent
+        ? gameResults.draw
+        : gameResults.loss
 }
 
 export function formatScore(game: Game): string {
-  if (game.goalsOdin === null || game.goalsOpponent === null) return '–'
-  return isOdinAwayTeam(game)
-    ? `${game.goalsOpponent}–${game.goalsOdin}`
-    : `${game.goalsOdin}–${game.goalsOpponent}`
+  return game.goalsOdin === null || game.goalsOpponent === null
+    ? '–'
+    : isOdinAwayTeam(game)
+      ? `${game.goalsOpponent}–${game.goalsOdin}`
+      : `${game.goalsOdin}–${game.goalsOpponent}`
 }
 
 export function formatMatchDate(date: string): string {

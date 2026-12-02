@@ -15,15 +15,13 @@ export function LineupGroup({
   appearances,
   playersById,
 }: LineupGroupProps) {
-  if (appearances.length === 0) return null
-
   const sortedAppearances = [...appearances].sort(
     (left, right) =>
       (playersById.get(left.playerId)?.shirtNumber ?? Infinity) -
       (playersById.get(right.playerId)?.shirtNumber ?? Infinity),
   )
 
-  return (
+  return appearances.length === 0 ? null : (
     <Stack gap="xs">
       <Text fw={600} size="sm" c="dimmed">
         {title}

@@ -6,15 +6,11 @@ type ResultBadgeProps = {
 }
 
 export function ResultBadge({ result }: ResultBadgeProps) {
-  if (!result) {
-    return (
-      <Text c="dimmed" span aria-label="Nog niet gespeeld">
-        –
-      </Text>
-    )
-  }
-
-  return (
+  return result === null ? (
+    <Text c="dimmed" span aria-label="Nog niet gespeeld">
+      –
+    </Text>
+  ) : (
     <Badge
       color={result.color}
       circle

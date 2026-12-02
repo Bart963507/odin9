@@ -80,27 +80,25 @@ class DBPlayer(Base):
 
     @property
     def bmi(self) -> float | None:
-        if self.height_cm is None or self.weight_kg is None or self.height_cm <= 0:
-            return None
-        height_m = self.height_cm / 100
-        return round(self.weight_kg / (height_m * height_m), 1)
+        height_cm = self.height_cm
+        weight_kg = self.weight_kg
+        height_m = height_cm / 100 if height_cm is not None else 0
+        return (
+            round(weight_kg / (height_m * height_m), 1)
+            if height_cm is not None and weight_kg is not None and not (height_cm <= 0)
+            else None
+        )
 
     @property
     def age(self) -> int | None:
-        if self.date_of_birth is None:
-            return None
-
         today = datetime.date.today()
-        if self.date_of_birth > today:
-            return None
-
+        date_of_birth = self.date_of_birth
         return (
             today.year
-            - self.date_of_birth.year
-            - (
-                (today.month, today.day)
-                < (self.date_of_birth.month, self.date_of_birth.day)
-            )
+            - date_of_birth.year
+            - ((today.month, today.day) < (date_of_birth.month, date_of_birth.day))
+            if date_of_birth is not None and date_of_birth <= today
+            else None
         )
 
 

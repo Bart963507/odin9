@@ -14,54 +14,48 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
   const teamStatsActive = Boolean(matchRoute({ to: '/team-statistics' }))
   const coenDillenActive = Boolean(matchRoute({ to: '/coen-dillen-index' }))
 
-  if (variant === 'header') {
-    return (
-      <>
-        <Button
-          variant={statsActive ? 'filled' : 'subtle'}
-          renderRoot={(props) => (
-            <Link {...props} to="/" onClick={onNavigate} />
-          )}
-        >
-          Statistieken
-        </Button>
-        <Button
-          variant={playersActive ? 'filled' : 'subtle'}
-          renderRoot={(props) => (
-            <Link {...props} to="/players" onClick={onNavigate} />
-          )}
-        >
-          Spelers
-        </Button>
-        <Button
-          variant={matchesActive ? 'filled' : 'subtle'}
-          renderRoot={(props) => (
-            <Link {...props} to="/matches" onClick={onNavigate} />
-          )}
-        >
-          Wedstrijden
-        </Button>
-        <Button
-          variant={teamStatsActive ? 'filled' : 'subtle'}
-          renderRoot={(props) => (
-            <Link {...props} to="/team-statistics" onClick={onNavigate} />
-          )}
-        >
-          Team
-        </Button>
-        <Button
-          variant={coenDillenActive ? 'filled' : 'subtle'}
-          renderRoot={(props) => (
-            <Link {...props} to="/coen-dillen-index" onClick={onNavigate} />
-          )}
-        >
-          Coen Dillen-index
-        </Button>
-      </>
-    )
-  }
-
-  return (
+  return variant === 'header' ? (
+    <>
+      <Button
+        variant={statsActive ? 'filled' : 'subtle'}
+        renderRoot={(props) => <Link {...props} to="/" onClick={onNavigate} />}
+      >
+        Statistieken
+      </Button>
+      <Button
+        variant={playersActive ? 'filled' : 'subtle'}
+        renderRoot={(props) => (
+          <Link {...props} to="/players" onClick={onNavigate} />
+        )}
+      >
+        Spelers
+      </Button>
+      <Button
+        variant={matchesActive ? 'filled' : 'subtle'}
+        renderRoot={(props) => (
+          <Link {...props} to="/matches" onClick={onNavigate} />
+        )}
+      >
+        Wedstrijden
+      </Button>
+      <Button
+        variant={teamStatsActive ? 'filled' : 'subtle'}
+        renderRoot={(props) => (
+          <Link {...props} to="/team-statistics" onClick={onNavigate} />
+        )}
+      >
+        Team
+      </Button>
+      <Button
+        variant={coenDillenActive ? 'filled' : 'subtle'}
+        renderRoot={(props) => (
+          <Link {...props} to="/coen-dillen-index" onClick={onNavigate} />
+        )}
+      >
+        Coen Dillen-index
+      </Button>
+    </>
+  ) : (
     <>
       <NavLink
         label="Statistieken"

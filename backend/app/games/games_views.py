@@ -31,6 +31,7 @@ MATCH_REPORT_TOKEN_HEADER = "X-Match-Report-Token"
 
 @router.post(
     "/verify-match-report-password",
+    summary="Verify match-report password and issue access token",
     dependencies=[Depends(global_rate_limit("5/minute", "match-report-password"))],
 )
 def verify_match_report_password_for_request(
@@ -61,7 +62,7 @@ def add_match_report(
 ) -> GameOut:
     require_match_report_access(match_report_token)
     try:
-        return create_match_report(session, report)
+        game = create_match_report(session, report)
     except UnknownGameError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -82,6 +83,7 @@ def add_match_report(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Game {error.game_id} already has a score",
         ) from error
+    return game
 
 
 def require_match_report_password(password: str) -> None:
@@ -101,6 +103,7 @@ def require_match_report_password(password: str) -> None:
 
 @router.put(
     "/{game_id}",
+    summary="Update an existing match report",
     dependencies=[Depends(global_rate_limit("5/minute", "match-report-password"))],
 )
 def edit_match_report(
@@ -113,7 +116,7 @@ def edit_match_report(
 ) -> GameOut:
     require_match_report_access(match_report_token)
     try:
-        return update_match_report(session, game_id, report)
+        game = update_match_report(session, game_id, report)
     except UnknownGameError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -129,6 +132,7 @@ def edit_match_report(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(error),
         ) from error
+    return game
 
 
 def require_match_report_access(token: str) -> None:

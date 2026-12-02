@@ -85,12 +85,8 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
 }
 
 function loginErrorMessage(error: Error): string {
-  if (
-    error instanceof InvalidPasswordError ||
+  return error instanceof InvalidPasswordError ||
     error instanceof TooManyLoginAttemptsError
-  ) {
-    return error.message
-  }
-
-  return 'Inloggen is mislukt, probeer het later opnieuw'
+    ? error.message
+    : 'Inloggen is mislukt, probeer het later opnieuw'
 }

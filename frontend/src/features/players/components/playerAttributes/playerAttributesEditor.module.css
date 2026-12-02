@@ -1,0 +1,21 @@
+.modalContent {
+  width: min(680px, calc(100vw - 2rem));
+  max-width: 100%;
+  margin: auto;
+}
+
+.modalBody {
+  max-height: calc(100dvh - 8rem);
+  overflow-y: auto;
+}
+
+.form {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-sm);
+}

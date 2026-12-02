@@ -20,9 +20,11 @@ class Settings(BaseSettings):
     @field_validator("cors_origins", mode="before")
     @classmethod
     def split_comma_separated_origins(cls, origins: str | list[str]) -> list[str]:
-        if isinstance(origins, str):
-            return [origin.strip() for origin in origins.split(",") if origin.strip()]
-        return origins
+        return (
+            [origin.strip() for origin in origins.split(",") if origin.strip()]
+            if isinstance(origins, str)
+            else origins
+        )
 
     @model_validator(mode="after")
     def require_distinct_match_report_password(self) -> Self:

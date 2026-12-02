@@ -20,11 +20,12 @@ bearer_scheme = HTTPBearer(auto_error=False)
 @router.post("/login", dependencies=[Depends(global_rate_limit("5/minute", "login"))])
 def login(login_request: LoginIn) -> TokenOut:
     try:
-        return log_in(login_request.password)
+        token = log_in(login_request.password)
     except InvalidPasswordError as error:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid password"
         ) from error
+    return token
 
 
 def require_token(
