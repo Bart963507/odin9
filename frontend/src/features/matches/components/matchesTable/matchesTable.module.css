@@ -1,14 +1,37 @@
+.scrollContainer {
+  min-width: 600px;
+}
+
 .table {
   background-color: var(--mantine-color-white);
+  border: 1px solid var(--mantine-color-gray-3);
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .head th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
   background-color: var(--mantine-color-red-7);
   color: var(--mantine-color-white);
+  border-bottom: 1px solid var(--mantine-color-gray-3);
 }
 
 .row {
   cursor: pointer;
+}
+
+.row:nth-child(even) {
+  background-color: var(--mantine-color-gray-0);
+}
+
+.row:hover {
+  background-color: var(--mantine-color-gray-1);
+}
+
+.row td {
+  border-bottom: 1px solid var(--mantine-color-gray-3);
 }
 
 .date {
@@ -19,4 +42,45 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.actions {
+  width: 44px;
+  padding-right: 8px;
+  padding-left: 8px;
+  text-align: right;
+}
+
+.editButton {
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background-color: transparent;
+  color: var(--mantine-color-gray-7);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.editButton:hover {
+  background-color: var(--mantine-color-gray-1);
+}
+
+.editIcon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.row:hover .editButton,
+.row:focus-within .editButton {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .editButton {
+    opacity: 1;
+  }
 }

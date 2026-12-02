@@ -1,0 +1,324 @@
+import datetime
+import unittest
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from app.games.games_application import (
+    FixtureMismatchError,
+    MatchAlreadyReportedError,
+    UnknownGameError,
+    create_match_report,
+    update_match_report,
+)
+from app.games.games_schemas import LineupEntryIn, MatchEventIn, MatchReportIn
+from app.models import Base, DBAppearance, DBGame, DBGameEvent, DBPlayer, EventType
+from app.stats.stats_application import get_player_stats
+
+
+class CreateMatchReportTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.engine = create_engine("sqlite+pysqlite:///:memory:")
+        Base.metadata.create_all(self.engine)
+        self.session = Session(self.engine)
+        self.player = DBPlayer(
+            id=3,
+            first_name="Bram",
+            last_name="Krijger",
+            role="Doelman",
+            position="Keeper",
+            number=1,
+        )
+        self.game = DBGame(
+            date=datetime.date(2026, 11, 1),
+            home="Odin",
+            away="Sterrenwijk",
+            competition="League",
+            goals_odin=None,
+            goals_opponent=None,
+        )
+        self.session.add_all([self.player, self.game])
+        self.session.commit()
+
+    def tearDown(self) -> None:
+        self.session.close()
+        self.engine.dispose()
+
+    def test_fills_existing_fixture_with_score_lineup_and_events(self) -> None:
+        report = self.make_report(
+            game_id=self.game.id,
+            goals_odin=2,
+            goals_opponent=0,
+            events=[
+                MatchEventIn(player_id=3, event_type=EventType.GOAL),
+                MatchEventIn(player_id=3, event_type=EventType.GOAL),
+                MatchEventIn(player_id=3, event_type=EventType.CLEAN_SHEET),
+            ],
+        )
+
+        result = create_match_report(self.session, report)
+        filled_game = self.session.get(DBGame, self.game.id)
+
+        self.assertEqual(result.id, self.game.id)
+        self.assertEqual((result.goals_odin, result.goals_opponent), (2, 0))
+        self.assertIsNotNone(filled_game)
+        assert filled_game is not None
+        self.assertEqual(len(filled_game.appearances), 1)
+        self.assertEqual(len(filled_game.events), 3)
+        stats = get_player_stats(self.session)
+        self.assertEqual(stats[0].goals, 2)
+        self.assertEqual(stats[0].clean_sheets, 1)
+
+    def test_persists_assist_without_a_team_goal_event(self) -> None:
+        assister = DBPlayer(
+            id=4,
+            first_name="Jesse",
+            last_name="Dijkstra",
+            role="Middenvelder",
+            position="Middenvelder",
+            number=12,
+        )
+        self.session.add(assister)
+        self.session.commit()
+
+        report = self.make_report(
+            game_id=self.game.id,
+            goals_odin=1,
+            goals_opponent=0,
+            lineup=[
+                LineupEntryIn(player_id=self.player.id),
+                LineupEntryIn(player_id=assister.id),
+            ],
+            events=[
+                MatchEventIn(
+                    player_id=assister.id,
+                    event_type=EventType.ASSIST,
+                )
+            ],
+        )
+
+        create_match_report(self.session, report)
+
+        game_events = (
+            self.session.query(DBGameEvent)
+            .filter_by(game_id=self.game.id)
+            .order_by(DBGameEvent.id)
+        )
+        self.assertEqual(
+            [(event.player_id, event.event_type) for event in game_events],
+            [
+                (assister.id, EventType.ASSIST),
+                (self.player.id, EventType.CLEAN_SHEET),
+            ],
+        )
+        stats = {stat.player_id: stat for stat in get_player_stats(self.session)}
+        self.assertEqual(stats[assister.id].goals, 0)
+        self.assertEqual(stats[assister.id].assists, 1)
+
+    def test_rejects_a_fixture_that_already_has_a_score(self) -> None:
+        self.game.goals_odin = 1
+        self.game.goals_opponent = 0
+        self.session.commit()
+
+        with self.assertRaises(MatchAlreadyReportedError):
+            create_match_report(
+                self.session,
+                self.make_report(
+                    game_id=self.game.id,
+                    goals_odin=1,
+                    goals_opponent=0,
+                ),
+            )
+
+    def test_rejects_unknown_fixture_id(self) -> None:
+        with self.assertRaises(UnknownGameError):
+            create_match_report(
+                self.session,
+                self.make_report(
+                    game_id=999,
+                    goals_odin=1,
+                    goals_opponent=0,
+                ),
+            )
+
+    def test_edit_replaces_previous_lineup_and_events(self) -> None:
+        player2 = DBPlayer(
+            id=4,
+            first_name="Test",
+            last_name="Player",
+            role="Verdediger",
+            position="Verdediger",
+            number=4,
+        )
+        self.game.goals_odin = 1
+        self.game.goals_opponent = 1
+        self.game.appearances.append(
+            DBAppearance(
+                player_id=self.player.id,
+                started=True,
+                minutes_played=90,
+            )
+        )
+        self.game.events.append(
+            DBGameEvent(
+                player_id=self.player.id,
+                event_type=EventType.YELLOW_CARD,
+                minute=45,
+            )
+        )
+        self.session.add(player2)
+        self.session.commit()
+
+        report = self.make_report(
+            game_id=self.game.id,
+            goals_odin=2,
+            goals_opponent=0,
+            lineup=[
+                LineupEntryIn(
+                    player_id=self.player.id,
+                    started=True,
+                    minutes_played=70,
+                ),
+                LineupEntryIn(
+                    player_id=player2.id,
+                    started=False,
+                    minutes_played=20,
+                ),
+            ],
+            events=[
+                MatchEventIn(
+                    player_id=self.player.id,
+                    event_type=EventType.GOAL,
+                    minute=25,
+                ),
+                MatchEventIn(
+                    player_id=player2.id,
+                    event_type=EventType.OWN_GOAL,
+                    minute=10,
+                ),
+            ],
+        )
+
+        updated = update_match_report(self.session, self.game.id, report)
+        self.session.refresh(self.game)
+        self.assertEqual((updated.goals_odin, updated.goals_opponent), (2, 0))
+        self.assertEqual(
+            {
+                appearance.player_id: appearance.started
+                for appearance in self.game.appearances
+            },
+            {self.player.id: True, player2.id: False},
+        )
+        self.assertEqual(
+            [(event.player_id, event.event_type) for event in self.game.events],
+            [
+                (self.player.id, EventType.GOAL),
+                (player2.id, EventType.OWN_GOAL),
+                (self.player.id, EventType.CLEAN_SHEET),
+            ],
+        )
+        stats = {stat.player_id: stat for stat in get_player_stats(self.session)}
+        self.assertEqual(stats[self.player.id].goals, 1)
+        self.assertEqual(stats[player2.id].own_goals, 1)
+
+    def test_edit_reassigns_clean_sheet_to_bram_not_shirt_number_one(self) -> None:
+        jorian = DBPlayer(
+            id=1,
+            first_name="Jorian",
+            last_name="Oorburg",
+            role="Doelman",
+            position="Keeper",
+            number=23,
+        )
+        self.game.date = datetime.date(2026, 10, 24)
+        self.game.home = "Sterrentwijk"
+        self.game.away = "Odin"
+        self.game.goals_odin = 1
+        self.game.goals_opponent = 0
+        self.game.appearances.extend(
+            [
+                DBAppearance(
+                    player_id=self.player.id,
+                    started=True,
+                    minutes_played=90,
+                ),
+                DBAppearance(
+                    player_id=jorian.id,
+                    started=False,
+                    minutes_played=0,
+                ),
+            ]
+        )
+        self.game.events.append(
+            DBGameEvent(
+                player_id=jorian.id,
+                event_type=EventType.CLEAN_SHEET,
+                minute=None,
+            )
+        )
+        self.session.add(jorian)
+        self.session.commit()
+
+        report = self.make_report(
+            game_id=self.game.id,
+            goals_odin=1,
+            goals_opponent=0,
+            lineup=[
+                LineupEntryIn(player_id=self.player.id),
+                LineupEntryIn(player_id=jorian.id),
+            ],
+            events=[
+                MatchEventIn(
+                    player_id=jorian.id,
+                    event_type=EventType.CLEAN_SHEET,
+                )
+            ],
+        )
+
+        update_match_report(self.session, self.game.id, report)
+
+        clean_sheets = self.session.query(DBGameEvent).filter_by(
+            game_id=self.game.id,
+            event_type=EventType.CLEAN_SHEET,
+        )
+        self.assertEqual(
+            [(event.player_id, event.event_type) for event in clean_sheets],
+            [(self.player.id, EventType.CLEAN_SHEET)],
+        )
+
+    def test_edit_rejects_mismatched_game_id(self) -> None:
+        with self.assertRaises(FixtureMismatchError):
+            update_match_report(
+                self.session,
+                self.game.id,
+                self.make_report(
+                    game_id=999,
+                    goals_odin=1,
+                    goals_opponent=0,
+                ),
+            )
+
+    def make_report(
+        self,
+        *,
+        game_id: int,
+        goals_odin: int,
+        goals_opponent: int,
+        events: list[MatchEventIn] | None = None,
+        lineup: list[LineupEntryIn] | None = None,
+    ) -> MatchReportIn:
+        return MatchReportIn(
+            game_id=game_id,
+            date=self.game.date,
+            home=self.game.home,
+            away=self.game.away,
+            competition=self.game.competition,
+            goals_odin=goals_odin,
+            goals_opponent=goals_opponent,
+            lineup=lineup or [LineupEntryIn(player_id=self.player.id)],
+            events=events or [],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

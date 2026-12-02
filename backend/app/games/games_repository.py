@@ -10,6 +10,10 @@ def select_games_ordered_by_date(session: Session) -> Sequence[DBGame]:
     return session.scalars(select(DBGame).order_by(DBGame.date, DBGame.id)).all()
 
 
+def select_game_by_id(session: Session, game_id: int) -> DBGame | None:
+    return session.scalar(select(DBGame).where(DBGame.id == game_id).with_for_update())
+
+
 def insert_game(session: Session, db_game: DBGame) -> DBGame:
     session.add(db_game)
     session.flush()

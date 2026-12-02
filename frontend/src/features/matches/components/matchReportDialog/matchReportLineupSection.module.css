@@ -1,0 +1,81 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+.title,
+.roleTitle,
+.positionTitle {
+  margin: 0;
+}
+
+.title {
+  font-size: var(--mantine-h4-font-size);
+  font-weight: 700;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+.roleGroup,
+.positionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.roleTitle {
+  font-size: var(--mantine-h5-font-size);
+  font-weight: 600;
+}
+
+.positionTitle {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+}
+
+.playerGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--mantine-spacing-sm);
+}
+
+.playerCard {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  cursor: pointer;
+}
+
+.playerCard[data-checked] {
+  border-color: var(--mantine-primary-color-filled);
+  background-color: var(--mantine-primary-color-light);
+}
+
+.playerName {
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media (max-width: 48em) {
+  .playerGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 36em) {
+  .playerGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

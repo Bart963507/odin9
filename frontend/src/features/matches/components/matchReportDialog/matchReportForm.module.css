@@ -1,0 +1,57 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+.gameSelect {
+  width: 100%;
+}
+
+.gameTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+.cleanSheetAlert {
+  background-color: var(--mantine-color-green-light);
+  color: var(--mantine-color-green-light-color);
+}
+
+.errorAlert {
+  background-color: var(--mantine-color-red-light);
+  color: var(--mantine-color-red-light-color);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-sm);
+}
+
+.cancelButton {
+  background-color: transparent;
+  color: var(--mantine-color-text);
+  border: 1px solid var(--mantine-color-default-border);
+}
+
+.saveButton {
+  background-color: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+}
+
+.saveButton:hover:not(:disabled) {
+  background-color: var(--mantine-primary-color-filled-hover);
+}
+
+@media (max-width: 36em) {
+  .actions {
+    flex-direction: column-reverse;
+  }
+}

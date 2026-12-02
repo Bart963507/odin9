@@ -1,0 +1,32 @@
+.controls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+}
+
+.competition {
+  width: min(100%, 260px);
+}
+
+.addMatch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.plus {
+  font-size: var(--mantine-font-size-xl);
+  line-height: 1;
+}
+
+@media (max-width: 36em) {
+  .controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .competition {
+    width: 100%;
+  }
+}
